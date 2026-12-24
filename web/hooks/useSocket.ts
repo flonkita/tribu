@@ -11,17 +11,17 @@ export const useSocket = () => {
       transports: ["websocket"],
     });
 
-    // L'état ne se met à jour qu'une fois la connexion établie (asynchrone)
     socketInstance.on("connect", () => {
       setSocket(socketInstance);
     });
 
-    // Écoute des nouveaux commentaires en direct
-    socketInstance.on("newAnswer", (nouvelleReponse) => {
-      console.log("🔥 Nouvelle réponse reçue en direct :", nouvelleReponse);
+    socketInstance.on("disconnect", () => {
+      setSocket(null);
     });
 
     return () => {
+      socketInstance.off("connect");
+      socketInstance.off("disconnect");
       socketInstance.disconnect();
     };
   }, []);

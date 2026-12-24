@@ -1,20 +1,45 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { EventsGateway } from '../events/events.gateway.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
 
 @Injectable()
 export class PostsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private eventsGateway: EventsGateway,
+  ) {}
 
   async create(data: CreatePostDto, userId: string) {
-    return this.prisma.post.create({
+    const newPost = await this.prisma.post.create({
       data: {
         content: data.content,
-        // Simulation d'un auteur en attendant le module Auth
-        authorId: userId, // Remplacez par l'ID de l'utilisateur authentifié
+        authorId: userId,
+      },
+      include: {
+        author: {
+          select: {
+            username: true,
+            avatarUrl: true,
+          },
+        },
+        medias: true,
+        comments: {
+          include: {
+            author: {
+              select: {
+                username: true,
+              },
+            },
+          },
+        },
       },
     });
+
+    this.eventsGateway.emitNewPost(newPost);
+    return newPost;
   }
+
   async findAll() {
     return this.prisma.post.findMany({
       orderBy: {
@@ -29,7 +54,6 @@ export class PostsService {
         },
         medias: true,
         comments: {
-          // <-- On extrait les sucs des commentaires
           include: {
             author: {
               select: {
