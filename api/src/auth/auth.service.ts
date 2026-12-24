@@ -1,4 +1,8 @@
-import { Injectable, ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -13,10 +17,15 @@ export class AuthService {
   ) {}
 
   async register(registerDto: RegisterDto) {
-    // 1. Vérifier si l'utilisateur existe déjà pour éviter les doublons
+    // 1. Génération d'un username temporaire silencieux (ex: "andre_842")
+    const fallbackUsername =
+      registerDto.username ||
+      `${registerDto.firstName?.toLowerCase()}_${Math.floor(Math.random() * 1000)}`;
+
+    // 2. Vérifier si l'utilisateur existe déjà
     const existingUser = await this.prisma.user.findFirst({
       where: {
-        OR: [{ email: registerDto.email }, { username: registerDto.username }],
+        OR: [{ email: registerDto.email }, { username: fallbackUsername }],
       },
     });
 
@@ -24,26 +33,27 @@ export class AuthService {
       throw new ConflictException('Cet email ou ce pseudo est déjà pris.');
     }
 
-    // 2. Hacher le mot de passe (le "salt round" de 10 est le standard de l'industrie)
+    // 3. Hacher le mot de passe
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
-    // 3. Enregistrer l'utilisateur dans PostgreSQL
+    // 4. Enregistrer l'utilisateur dans PostgreSQL
     const newUser = await this.prisma.user.create({
       data: {
         email: registerDto.email,
-        username: registerDto.username,
+        firstName: registerDto.firstName,
+        lastName: registerDto.lastName,
         password: hashedPassword,
+        username: fallbackUsername, // <-- On injecte le pseudo généré
       },
     });
 
-    // 4. Sécurité : extraire et retirer le mot de passe haché de l'objet de retour
+    // 5. Sécurité : extraire et retirer le mot de passe haché
     const { password, ...userWithoutPassword } = newUser;
 
     return userWithoutPassword;
   }
 
   async login(loginDto: LoginDto) {
-    // 1. Chercher l'utilisateur par son email
     const user = await this.prisma.user.findUnique({
       where: { email: loginDto.email },
     });
@@ -52,7 +62,6 @@ export class AuthService {
       throw new UnauthorizedException('Identifiants incorrects');
     }
 
-    // 2. Comparer le mot de passe fourni avec le hachage en base de données
     const isPasswordValid = await bcrypt.compare(
       loginDto.password,
       user.password,
@@ -62,11 +71,23 @@ export class AuthService {
       throw new UnauthorizedException('Identifiants incorrects');
     }
 
-    // 3. Si tout est valide, générer le jeton JWT
+    // Le jeton JWT emporte le username auto-généré sans perturber le front
     const payload = { sub: user.id, username: user.username, role: user.role };
 
     return {
       access_token: await this.jwtService.signAsync(payload),
     };
+  }
+
+  async getProfile(userId: string) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        avatarUrl: true,
+      },
+    });
   }
 }

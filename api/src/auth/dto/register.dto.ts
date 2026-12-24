@@ -1,14 +1,22 @@
-import { IsString, IsEmail, MinLength, IsNotEmpty } from 'class-validator';
+import { IsEmail, IsString, MinLength, IsOptional } from 'class-validator';
 
 export class RegisterDto {
-  @IsEmail({}, { message: "Format d'email invalide" })
+  @IsEmail()
   email: string;
 
   @IsString()
-  @IsNotEmpty({ message: 'Le pseudo est obligatoire' })
-  username: string;
+  @MinLength(6)
+  password: string;
 
   @IsString()
-  @MinLength(6, { message: 'Le mot de passe doit faire au moins 6 caractères' })
-  password: string;
+  @IsOptional()
+  firstName?: string;
+
+  @IsString()
+  @IsOptional()
+  lastName?: string;
+
+  @IsString()
+  @IsOptional()
+  username?: string; // <-- Le filet de sécurité TypeScript
 }
