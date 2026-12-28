@@ -56,4 +56,19 @@ export class MediaService {
     this.eventsGateway.emitNewMedia(newMedia);
     return newMedia;
   }
+
+  async deleteFiles(urls: string[]) {
+    if (urls.length === 0) return;
+
+    const paths = urls
+      .map((url) => url.split('/object/public/medias/')[1])
+      .filter((path): path is string => Boolean(path));
+
+    if (paths.length === 0) return;
+
+    const { error } = await this.supabase.storage.from('medias').remove(paths);
+    if (error) {
+      console.error('Erreur suppression Supabase Storage :', error.message);
+    }
+  }
 }

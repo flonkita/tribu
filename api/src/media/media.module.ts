@@ -7,5 +7,6 @@ import { PrismaModule } from '../prisma/prisma.module.js';
   imports: [PrismaModule],
   controllers: [MediaController],
   providers: [MediaService],
+  exports: [MediaService], // <-- Ajoutez cette ligne pour exporter le service
 })
 export class MediaModule {}

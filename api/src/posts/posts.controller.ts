@@ -7,6 +7,10 @@ import {
   UseGuards,
   Request,
   Get,
+  Patch,
+  Param,
+  ParseUUIDPipe,
+  Delete,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport'; // <-- Import du Guard
 import { PostsService } from './posts.service.js';
@@ -33,5 +37,25 @@ export class PostsController {
   ) {
     // On passe le contenu ET l'ID de l'utilisateur au service
     return this.postsService.create(createPostDto, req.user.userId);
+  }
+
+  @Patch(':id')
+  @UseGuards(AuthGuard('jwt'))
+  @UsePipes(new ValidationPipe({ whitelist: true }))
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() updatePostDto: CreatePostDto,
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.postsService.update(id, req.user.userId, updatePostDto);
+  }
+
+  @Delete(':id')
+  @UseGuards(AuthGuard('jwt'))
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.postsService.remove(id, req.user.userId);
   }
 }

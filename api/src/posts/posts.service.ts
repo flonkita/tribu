@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MediaService } from '../media/media.service.js';
 import { EventsGateway } from '../events/events.gateway.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
 
@@ -7,6 +8,7 @@ import { CreatePostDto } from './dto/create-post.dto.js';
 export class PostsService {
   constructor(
     private prisma: PrismaService,
+    private mediaService: MediaService,
     private eventsGateway: EventsGateway,
   ) {}
 
@@ -64,5 +66,81 @@ export class PostsService {
         },
       },
     });
+  }
+
+  async update(postId: string, userId: string, data: CreatePostDto) {
+    const post = await this.prisma.post.findUnique({
+      where: { id: postId },
+    });
+
+    if (!post) {
+      throw new NotFoundException('Publication introuvable.');
+    }
+
+    if (post.authorId !== userId) {
+      throw new ForbiddenException(
+        'Vous ne pouvez modifier que vos propres publications.',
+      );
+    }
+
+    const updatedPost = await this.prisma.post.update({
+      where: { id: postId },
+      data: { content: data.content },
+      include: {
+        author: {
+          select: {
+            username: true,
+            avatarUrl: true,
+          },
+        },
+        medias: true,
+        comments: {
+          include: {
+            author: {
+              select: {
+                username: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    this.eventsGateway.emitPostUpdated(updatedPost);
+    return updatedPost;
+  }
+
+  async remove(postId: string, userId: string) {
+    const post = await this.prisma.post.findUnique({
+      where: { id: postId },
+      include: { medias: true },
+    });
+
+    if (!post) {
+      throw new NotFoundException('Publication introuvable.');
+    }
+
+    if (post.authorId !== userId) {
+      throw new ForbiddenException(
+        'Vous ne pouvez supprimer que vos propres publications.',
+      );
+    }
+
+    // 1. Nettoyage des fichiers sur Supabase Storage
+    if (post.medias.length > 0) {
+      await this.mediaService.deleteFiles(post.medias.map((m) => m.url));
+    }
+
+    // 2. Suppression en base de données (sécurisée sans dépendre de Cascade)
+    await this.prisma.$transaction([
+      this.prisma.comment.deleteMany({ where: { postId } }),
+      this.prisma.media.deleteMany({ where: { postId } }),
+      this.prisma.post.delete({ where: { id: postId } }),
+    ]);
+
+    // 3. Synchronisation temps réel
+    this.eventsGateway.emitPostDeleted(postId);
+
+    return { deleted: true, id: postId };
   }
 }

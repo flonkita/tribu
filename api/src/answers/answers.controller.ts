@@ -8,6 +8,8 @@ import {
   ParseUUIDPipe,
   UsePipes,
   ValidationPipe,
+  Delete,
+  Patch,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AnswersService } from './answers.service.js';
@@ -26,5 +28,29 @@ export class AnswersController {
     @Request() req: { user: { userId: string } },
   ) {
     return this.answersService.create(postId, req.user.userId, createAnswerDto);
+  }
+
+  @Patch(':postId/answers/:answerId')
+  @UseGuards(AuthGuard('jwt'))
+  @UsePipes(new ValidationPipe({ whitelist: true }))
+  async update(
+    @Param('answerId', ParseUUIDPipe) answerId: string,
+    @Body() updateAnswerDto: CreateAnswerDto,
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.answersService.update(
+      answerId,
+      req.user.userId,
+      updateAnswerDto,
+    );
+  }
+
+  @Delete(':postId/answers/:answerId')
+  @UseGuards(AuthGuard('jwt'))
+  async remove(
+    @Param('answerId', ParseUUIDPipe) answerId: string,
+    @Request() req: { user: { userId: string } },
+  ) {
+    return this.answersService.remove(answerId, req.user.userId);
   }
 }

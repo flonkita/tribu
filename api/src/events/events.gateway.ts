@@ -34,4 +34,20 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   emitNewMedia(media: any) {
     this.server.emit('newMedia', media);
   }
+
+  emitPostUpdated(post: any) {
+    this.server.emit('postUpdated', post);
+  }
+
+  emitPostDeleted(postId: string) {
+    this.server.emit('postDeleted', { id: postId });
+  }
+
+  emitAnswerUpdated(answer: any) {
+    this.server.emit('answerUpdated', answer);
+  }
+
+  emitAnswerDeleted(payload: { id: string; postId: string }) {
+    this.server.emit('answerDeleted', payload);
+  }
 }
