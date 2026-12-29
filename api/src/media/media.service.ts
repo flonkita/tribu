@@ -71,4 +71,28 @@ export class MediaService {
       console.error('Erreur suppression Supabase Storage :', error.message);
     }
   }
+
+  async uploadAvatar(userId: string, file: Express.Multer.File) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const fileExt = extname(file.originalname) || '.jpg';
+    const fileName = `avatars/${userId}/${uniqueSuffix}${fileExt}`;
+
+    const { error } = await this.supabase.storage
+      .from('medias')
+      .upload(fileName, file.buffer, {
+        contentType: file.mimetype,
+      });
+
+    if (error) {
+      throw new InternalServerErrorException(
+        "Erreur lors de l'upload de l'avatar : " + error.message,
+      );
+    }
+
+    const { data: publicUrlData } = this.supabase.storage
+      .from('medias')
+      .getPublicUrl(fileName);
+
+    return publicUrlData.publicUrl;
+  }
 }

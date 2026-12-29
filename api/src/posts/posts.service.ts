@@ -4,6 +4,29 @@ import { MediaService } from '../media/media.service.js';
 import { EventsGateway } from '../events/events.gateway.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
 
+const POST_INCLUDE = {
+  author: {
+    select: {
+      username: true,
+      firstName: true,
+      lastName: true,
+      avatarUrl: true,
+    },
+  },
+  medias: true,
+  comments: {
+    include: {
+      author: {
+        select: {
+          username: true,
+          firstName: true,
+          lastName: true,
+        },
+      },
+    },
+  },
+};
+
 @Injectable()
 export class PostsService {
   constructor(
@@ -11,6 +34,7 @@ export class PostsService {
     private mediaService: MediaService,
     private eventsGateway: EventsGateway,
   ) {}
+
 
   async create(data: CreatePostDto, userId: string) {
     const newPost = await this.prisma.post.create({
@@ -157,5 +181,13 @@ export class PostsService {
     this.eventsGateway.emitPostDeleted(postId);
 
     return { deleted: true, id: postId };
+  }
+
+  async findByAuthor(userId: string) {
+    return this.prisma.post.findMany({
+      where: { authorId: userId },
+      orderBy: { createdAt: 'desc' },
+      include: POST_INCLUDE,
+    });
   }
 }

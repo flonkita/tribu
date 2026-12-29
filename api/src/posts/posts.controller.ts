@@ -39,6 +39,12 @@ export class PostsController {
     return this.postsService.create(createPostDto, req.user.userId);
   }
 
+  @Get('me')
+  @UseGuards(AuthGuard('jwt'))
+  async findMine(@Request() req: { user: { userId: string } }) {
+    return this.postsService.findByAuthor(req.user.userId);
+  }
+
   @Patch(':id')
   @UseGuards(AuthGuard('jwt'))
   @UsePipes(new ValidationPipe({ whitelist: true }))
