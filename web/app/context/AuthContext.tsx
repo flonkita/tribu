@@ -12,6 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 export interface User {
   id: string;
   username: string;
+  firstName: string;
   email?: string;
   avatarUrl?: string | null;
 }

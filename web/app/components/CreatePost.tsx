@@ -15,6 +15,8 @@ export interface Media {
 export interface Comment {
   id: string;
   content: string;
+  authorId?: string;
+  postId?: string;
   author?: {
     username: string;
   };
@@ -23,12 +25,14 @@ export interface Comment {
 export interface Post {
   id: string;
   content: string;
+  authorId?: string;
   author?: {
     username: string;
   };
   medias?: Media[];
   comments?: Comment[];
 }
+
 
 interface CreatePostProps {
   onPostCreated?: (post: Post) => void;

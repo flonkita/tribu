@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useSocket } from "../hooks/useSocket";
 import CreatePost, { Comment, Media, Post } from "./components/CreatePost";
+import PostCard from "./components/PostCard";
 
 export default function Home() {
   const socket = useSocket();
@@ -25,7 +25,6 @@ export default function Home() {
     fetchPosts();
   }, []);
 
-  // Fusion sécurisée : évite les doublons ET protège les médias déjà chargés
   const handlePostCreated = useCallback((incomingPost: Post) => {
     setPosts((prevPosts) => {
       const existing = prevPosts.find((p) => p.id === incomingPost.id);
@@ -54,13 +53,66 @@ export default function Home() {
     });
   }, []);
 
-  // Écoute des événements temps réel
+  const handlePostUpdated = useCallback((updatedPost: Post) => {
+    setPosts((prevPosts) =>
+      prevPosts.map((p) => (p.id === updatedPost.id ? updatedPost : p)),
+    );
+  }, []);
+
+  const handlePostDeleted = useCallback((postId: string) => {
+    setPosts((prevPosts) => prevPosts.filter((p) => p.id !== postId));
+  }, []);
+
+  const handleAnswerCreated = useCallback(
+    (incomingComment: Comment & { postId: string }) => {
+      setPosts((prevPosts) =>
+        prevPosts.map((post) => {
+          if (post.id !== incomingComment.postId) return post;
+          const existingComments = post.comments ?? [];
+          if (existingComments.some((c) => c.id === incomingComment.id)) {
+            return post;
+          }
+          return { ...post, comments: [...existingComments, incomingComment] };
+        }),
+      );
+    },
+    [],
+  );
+
+  const handleAnswerUpdated = useCallback(
+    (updatedComment: Comment & { postId: string }) => {
+      setPosts((prevPosts) =>
+        prevPosts.map((post) => {
+          if (post.id !== updatedComment.postId) return post;
+          return {
+            ...post,
+            comments: (post.comments ?? []).map((c) =>
+              c.id === updatedComment.id ? updatedComment : c,
+            ),
+          };
+        }),
+      );
+    },
+    [],
+  );
+
+  const handleAnswerDeleted = useCallback(
+    (payload: { id: string; postId: string }) => {
+      setPosts((prevPosts) =>
+        prevPosts.map((post) => {
+          if (post.id !== payload.postId) return post;
+          return {
+            ...post,
+            comments: (post.comments ?? []).filter((c) => c.id !== payload.id),
+          };
+        }),
+      );
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!socket) return;
-
-    const onNewPost = (incomingPost: Post) => {
-      handlePostCreated(incomingPost);
-    };
 
     const onNewMedia = (incomingMedia: Media & { postId: string }) => {
       setPosts((prevPosts) =>
@@ -75,29 +127,37 @@ export default function Home() {
       );
     };
 
-    const onNewAnswer = (incomingComment: Comment & { postId: string }) => {
-      setPosts((prevPosts) =>
-        prevPosts.map((post) => {
-          if (post.id !== incomingComment.postId) return post;
-          const existingComments = post.comments ?? [];
-          if (existingComments.some((c) => c.id === incomingComment.id)) {
-            return post;
-          }
-          return { ...post, comments: [...existingComments, incomingComment] };
-        }),
-      );
+    const onPostDeletedEvent = (payload: { id: string }) => {
+      handlePostDeleted(payload.id);
     };
 
-    socket.on("newPost", onNewPost);
+    socket.on("newPost", handlePostCreated);
     socket.on("newMedia", onNewMedia);
-    socket.on("newAnswer", onNewAnswer);
+    socket.on("postUpdated", handlePostUpdated);
+    socket.on("postDeleted", onPostDeletedEvent);
+    socket.on("newAnswer", handleAnswerCreated);
+    socket.on("answerUpdated", handleAnswerUpdated);
+    socket.on("answerDeleted", handleAnswerDeleted);
 
     return () => {
-      socket.off("newPost", onNewPost);
+      socket.off("newPost", handlePostCreated);
       socket.off("newMedia", onNewMedia);
-      socket.off("newAnswer", onNewAnswer);
+      socket.off("postUpdated", handlePostUpdated);
+      socket.off("postDeleted", onPostDeletedEvent);
+      socket.off("newAnswer", handleAnswerCreated);
+      socket.off("answerUpdated", handleAnswerUpdated);
+      socket.off("answerDeleted", handleAnswerDeleted);
     };
-  }, [socket, handlePostCreated]);
+  }, [
+    socket,
+    handlePostCreated,
+    handlePostUpdated,
+    handlePostDeleted,
+    handleAnswerCreated,
+    handleAnswerUpdated,
+    handleAnswerDeleted,
+  ]);
+
   return (
     <main className="max-w-2xl mx-auto p-8">
       <h1 className="text-3xl font-bold mb-8 text-gray-800">
@@ -108,58 +168,16 @@ export default function Home() {
 
       <div className="space-y-6">
         {posts.map((post, index) => (
-          <div
+          <PostCard
             key={post.id}
-            className="p-6 bg-white border rounded-xl shadow-sm"
-          >
-            <div className="font-semibold text-blue-600 mb-2">
-              @{post.author?.username || "Anonyme"}
-            </div>
-            <p className="text-gray-700 whitespace-pre-wrap mb-4">
-              {post.content}
-            </p>
-
-            {post.medias && post.medias.length > 0 && (
-              <div className="mt-4 grid gap-2">
-                {post.medias.map((item) =>
-                  item.type === "VIDEO" ? (
-                    <video
-                      key={item.id}
-                      src={item.url}
-                      controls
-                      className="w-full rounded-lg max-h-96 object-cover bg-black"
-                    />
-                  ) : (
-                    <Image
-                      key={item.id}
-                      src={item.url}
-                      alt="Média du post"
-                      width={800}
-                      height={600}
-                      priority={index === 0}
-                      className="w-full rounded-lg max-h-96 object-cover"
-                    />
-                  ),
-                )}
-              </div>
-            )}
-
-            {post.comments && post.comments.length > 0 && (
-              <div className="mt-6 pt-4 border-t border-gray-100 space-y-3">
-                {post.comments.map((comment) => (
-                  <div
-                    key={comment.id}
-                    className="bg-gray-50 p-3 rounded-lg text-sm"
-                  >
-                    <span className="font-semibold text-blue-600 mr-2">
-                      @{comment.author?.username || "Anonyme"}
-                    </span>
-                    <span className="text-gray-700">{comment.content}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+            post={post}
+            isFirst={index === 0}
+            onPostUpdated={handlePostUpdated}
+            onPostDeleted={handlePostDeleted}
+            onAnswerCreated={handleAnswerCreated}
+            onAnswerUpdated={handleAnswerUpdated}
+            onAnswerDeleted={handleAnswerDeleted}
+          />
         ))}
       </div>
     </main>
