@@ -8,7 +8,23 @@ import { Server, Socket } from 'socket.io';
 
 @WebSocketGateway({
   cors: {
-    origin: '*', // À remplacer par process.env.FRONTEND_URL en production
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      const allowedOrigins = (
+        process.env.FRONTEND_URL || 'http://localhost:3001'
+      )
+        .split(',')
+        .map((o) => o.trim().replace(/\/$/, ''));
+
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Origine WebSocket non autorisée'));
+      }
+    },
+    credentials: true,
   },
 })
 export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
