@@ -7,6 +7,8 @@ import { useAuth } from "../context/AuthContext";
 export default function Header() {
   const { user, loading, logout } = useAuth();
   const pathname = usePathname();
+  const displayName = user?.firstName || user?.username || "Membre";
+
 
   const navLinkClass = (path: string) =>
     `text-sm font-medium transition-colors ${
@@ -43,9 +45,9 @@ export default function Header() {
                 }`}
               >
                 <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center uppercase">
-                  {user.username.charAt(0)}
+                  {displayName.charAt(0)}
                 </span>
-                <span className="text-sm font-semibold">@{user.username}</span>
+                <span className="text-sm font-semibold">{displayName}</span>
               </Link>
 
               <button

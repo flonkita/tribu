@@ -11,11 +11,13 @@ import { usePathname, useRouter } from "next/navigation";
 
 export interface User {
   id: string;
-  username: string;
-  firstName: string;
+  username?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
   email?: string;
   avatarUrl?: string | null;
 }
+
 
 interface AuthContextType {
   user: User | null;

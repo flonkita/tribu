@@ -48,6 +48,8 @@ export class AnswersService {
         author: {
           select: {
             username: true,
+            firstName: true,
+            lastName: true,
           },
         },
       },

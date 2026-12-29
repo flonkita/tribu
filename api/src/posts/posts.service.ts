@@ -22,6 +22,8 @@ export class PostsService {
         author: {
           select: {
             username: true,
+            firstName: true,
+            lastName: true,
             avatarUrl: true,
           },
         },
@@ -31,6 +33,9 @@ export class PostsService {
             author: {
               select: {
                 username: true,
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
               },
             },
           },
@@ -51,6 +56,8 @@ export class PostsService {
         author: {
           select: {
             username: true,
+            firstName: true,
+            lastName: true,
             avatarUrl: true,
           },
         },
@@ -60,6 +67,9 @@ export class PostsService {
             author: {
               select: {
                 username: true,
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
               },
             },
           },
@@ -90,6 +100,8 @@ export class PostsService {
         author: {
           select: {
             username: true,
+            firstName: true,
+            lastName: true,
             avatarUrl: true,
           },
         },
@@ -99,6 +111,9 @@ export class PostsService {
             author: {
               select: {
                 username: true,
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
               },
             },
           },

@@ -85,6 +85,8 @@ export class AuthService {
       select: {
         id: true,
         username: true,
+        firstName: true,
+        lastName: true,
         email: true,
         avatarUrl: true,
       },

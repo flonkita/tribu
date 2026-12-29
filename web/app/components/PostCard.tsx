@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { Comment, Post } from "./CreatePost";
+import { Author, Comment, Post } from "./CreatePost";
 
 interface PostCardProps {
   post: Post;
@@ -14,6 +14,15 @@ interface PostCardProps {
   onAnswerCreated?: (answer: Comment & { postId: string }) => void;
   onAnswerUpdated?: (answer: Comment & { postId: string }) => void;
   onAnswerDeleted?: (payload: { id: string; postId: string }) => void;
+}
+
+function formatFullName(author?: Author) {
+  if (!author) return "Anonyme";
+  const fullName = [author.firstName, author.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  return fullName || author.username || "Anonyme";
 }
 
 export default function PostCard({
@@ -208,7 +217,7 @@ export default function PostCard({
       {/* En-tête du post */}
       <div className="flex items-center justify-between mb-3">
         <div className="font-semibold text-blue-600">
-          @{post.author?.username || "Anonyme"}
+          {formatFullName(post.author)}
         </div>
 
         {isPostOwner && !isEditingPost && (
@@ -315,7 +324,7 @@ export default function PostCard({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1">
                       <span className="font-semibold text-blue-600 mr-2">
-                        @{comment.author?.username || "Anonyme"}
+                        {formatFullName(comment.author)}
                       </span>
 
                       {isEditingThis ? (

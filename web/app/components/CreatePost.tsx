@@ -12,26 +12,29 @@ export interface Media {
   type: string;
 }
 
+export interface Author {
+  username?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+}
+
 export interface Comment {
   id: string;
   content: string;
   authorId?: string;
   postId?: string;
-  author?: {
-    username: string;
-  };
+  author?: Author;
 }
 
 export interface Post {
   id: string;
   content: string;
   authorId?: string;
-  author?: {
-    username: string;
-  };
+  author?: Author;
   medias?: Media[];
   comments?: Comment[];
 }
+
 
 
 interface CreatePostProps {
