@@ -7,6 +7,7 @@ import { PostsModule } from './posts/posts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { MediaModule } from './media/media.module.js';
 import { AnswersModule } from './answers/answers.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { AnswersModule } from './answers/answers.module.js';
     AuthModule,
     MediaModule,
     AnswersModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
