@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { Author, Comment, Post } from "./CreatePost";
+import { formatExactDate, formatRelativeDate } from "../utils/formatDate";
+
 
 interface PostCardProps {
   post: Post;
@@ -216,9 +218,44 @@ export default function PostCard({
     <article className="p-6 bg-white border rounded-xl shadow-sm">
       {/* En-tête du post */}
       <div className="flex items-center justify-between mb-3">
-        <div className="font-semibold text-blue-600">
-          {formatFullName(post.author)}
-        </div>
+        <Link
+          href={
+            post.authorId
+              ? user?.id === post.authorId
+                ? "/dashboard"
+                : `/profile/${post.authorId}`
+              : "#"
+          }
+          className="flex items-center gap-3 group"
+        >
+          {post.author?.avatarUrl ? (
+            <Image
+              src={post.author.avatarUrl}
+              alt={formatFullName(post.author)}
+              width={40}
+              height={40}
+              className="w-10 h-10 rounded-full object-cover border border-gray-200"
+            />
+          ) : (
+            <span className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center uppercase">
+              {formatFullName(post.author).charAt(0)}
+            </span>
+          )}
+          <div>
+            <div className="font-semibold text-blue-600 text-base leading-tight group-hover:underline">
+              {formatFullName(post.author)}
+            </div>
+            {post.createdAt && (
+              <time
+                dateTime={post.createdAt}
+                title={formatExactDate(post.createdAt)}
+                className="text-xs text-gray-400"
+              >
+                {formatRelativeDate(post.createdAt)}
+              </time>
+            )}
+          </div>
+        </Link>
 
         {isPostOwner && !isEditingPost && (
           <div className="flex items-center gap-3 text-xs font-medium">
@@ -316,71 +353,109 @@ export default function PostCard({
               );
               const isEditingThis = editingCommentId === comment.id;
 
-              return (
-                <div
-                  key={comment.id}
-                  className="bg-gray-50 p-3 rounded-lg text-sm"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1">
-                      <span className="font-semibold text-blue-600 mr-2">
-                        {formatFullName(comment.author)}
-                      </span>
+                            return (
+                              <div
+                                key={comment.id}
+                                className="bg-gray-50 p-3 rounded-lg text-sm"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <Link
+                                        href={
+                                          comment.authorId
+                                            ? user?.id === comment.authorId
+                                              ? "/dashboard"
+                                              : `/profile/${comment.authorId}`
+                                            : "#"
+                                        }
+                                        className="font-semibold text-blue-600 hover:underline"
+                                      >
+                                        {formatFullName(comment.author)}
+                                      </Link>
+                                      {comment.createdAt && (
+                                        <time
+                                          dateTime={comment.createdAt}
+                                          title={formatExactDate(
+                                            comment.createdAt,
+                                          )}
+                                          className="text-xs text-gray-400"
+                                        >
+                                          ·{" "}
+                                          {formatRelativeDate(
+                                            comment.createdAt,
+                                          )}
+                                        </time>
+                                      )}
+                                    </div>
 
-                      {isEditingThis ? (
-                        <div className="mt-2 flex gap-2">
-                          <input
-                            type="text"
-                            value={editCommentContent}
-                            onChange={(e) =>
-                              setEditCommentContent(e.target.value)
-                            }
-                            className="flex-1 bg-white border border-gray-300 rounded-md px-2.5 py-1 text-gray-800 outline-none focus:ring-2 focus:ring-blue-500"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleSaveComment(comment.id)}
-                            className="px-2.5 py-1 bg-blue-600 text-white text-xs font-semibold rounded-md hover:bg-blue-700 cursor-pointer"
-                          >
-                            OK
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingCommentId(null)}
-                            className="px-2.5 py-1 text-gray-600 text-xs hover:bg-gray-200 rounded-md cursor-pointer"
-                          >
-                            Annuler
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-gray-700">{comment.content}</span>
-                      )}
-                    </div>
+                                    {isEditingThis ? (
+                                      <div className="mt-2 flex gap-2">
+                                        <input
+                                          type="text"
+                                          value={editCommentContent}
+                                          onChange={(e) =>
+                                            setEditCommentContent(
+                                              e.target.value,
+                                            )
+                                          }
+                                          className="flex-1 bg-white border border-gray-300 rounded-md px-2.5 py-1 text-gray-800 outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleSaveComment(comment.id)
+                                          }
+                                          className="px-2.5 py-1 bg-blue-600 text-white text-xs font-semibold rounded-md hover:bg-blue-700 cursor-pointer"
+                                        >
+                                          OK
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setEditingCommentId(null)
+                                          }
+                                          className="px-2.5 py-1 text-gray-600 text-xs hover:bg-gray-200 rounded-md cursor-pointer"
+                                        >
+                                          Annuler
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <p className="text-gray-700 mt-1 whitespace-pre-wrap">
+                                        {comment.content}
+                                      </p>
+                                    )}
+                                  </div>
 
-                    {isCommentOwner && !isEditingThis && (
-                      <div className="flex items-center gap-2 text-xs shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingCommentId(comment.id);
-                            setEditCommentContent(comment.content);
-                          }}
-                          className="text-gray-400 hover:text-blue-600 cursor-pointer"
-                        >
-                          Modifier
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteComment(comment.id)}
-                          className="text-gray-400 hover:text-red-600 cursor-pointer"
-                        >
-                          Supprimer
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
+                                  {isCommentOwner && !isEditingThis && (
+                                    <div className="flex items-center gap-2 text-xs shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingCommentId(comment.id);
+                                          setEditCommentContent(
+                                            comment.content,
+                                          );
+                                        }}
+                                        className="text-gray-400 hover:text-blue-600 cursor-pointer"
+                                      >
+                                        Modifier
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleDeleteComment(comment.id)
+                                        }
+                                        className="text-gray-400 hover:text-red-600 cursor-pointer"
+                                      >
+                                        Supprimer
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+
             })}
           </div>
         )}

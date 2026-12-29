@@ -13,6 +13,7 @@ export interface Media {
 }
 
 export interface Author {
+  avatarUrl?: string | null;
   username?: string | null;
   firstName?: string | null;
   lastName?: string | null;
@@ -24,12 +25,14 @@ export interface Comment {
   authorId?: string;
   postId?: string;
   author?: Author;
+  createdAt?: string;
 }
 
 export interface Post {
   id: string;
   content: string;
   authorId?: string;
+  createdAt?: string;
   author?: Author;
   medias?: Media[];
   comments?: Comment[];

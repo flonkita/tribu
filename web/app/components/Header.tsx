@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
+import Image from "next/image";
+import UserSearch from "./UserSearch";
 
 export default function Header() {
   const { user, loading, logout } = useAuth();
@@ -26,6 +28,8 @@ export default function Header() {
           Tribu
         </Link>
 
+        <UserSearch />
+
         {/* Navigation */}
         <nav className="flex items-center gap-5">
           <Link href="/" className={navLinkClass("/")}>
@@ -44,9 +48,19 @@ export default function Header() {
                     : "border-gray-200 hover:bg-gray-50 text-gray-800"
                 }`}
               >
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center uppercase">
-                  {displayName.charAt(0)}
-                </span>
+                {user.avatarUrl ? (
+                  <Image
+                    src={user.avatarUrl}
+                    alt={displayName}
+                    width={28}
+                    height={28}
+                    className="w-7 h-7 rounded-full object-cover border border-gray-200"
+                  />
+                ) : (
+                  <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center uppercase">
+                    {displayName.charAt(0)}
+                  </span>
+                )}
                 <span className="text-sm font-semibold">{displayName}</span>
               </Link>
 
