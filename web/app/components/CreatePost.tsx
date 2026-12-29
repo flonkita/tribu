@@ -54,11 +54,21 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+
+  const previewsRef = useRef(previews);
+
+  useEffect(() => {
+    previewsRef.current = previews;
+  }, [previews]);
+
   useEffect(() => {
     return () => {
-      previews.forEach((preview) => URL.revokeObjectURL(preview.url));
+      previewsRef.current.forEach((preview) =>
+        URL.revokeObjectURL(preview.url),
+      );
     };
-  }, [previews]);
+  }, []);
+
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setErrorMessage(null);
@@ -219,7 +229,7 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
             {previews.map((preview, index) => (
               <div
-                key={index}
+                key={preview.url}
                 className="relative group rounded-lg overflow-hidden border border-gray-200 aspect-square bg-black"
               >
                 {preview.type === "VIDEO" ? (
@@ -262,12 +272,12 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
           disabled={isSubmitting}
         />
 
-        <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-100">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mt-4 pt-4 border-t border-gray-100">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isSubmitting}
-            className="flex items-center text-gray-700 hover:text-blue-600 bg-gray-100 hover:bg-blue-50 px-4 py-2.5 rounded-lg transition-colors font-medium disabled:opacity-50"
+            className="w-full sm:w-auto flex items-center justify-center text-gray-700 hover:text-blue-600 bg-gray-100 hover:bg-blue-50 px-4 py-2.5 rounded-lg transition-colors font-medium disabled:opacity-50 cursor-pointer"
           >
             <span className="text-xl mr-2">📷</span>
             Ajouter des photos / vidéos
@@ -275,10 +285,8 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
 
           <button
             type="submit"
-            disabled={
-              (!content.trim() && selectedFiles.length === 0) || isSubmitting
-            }
-            className="bg-blue-600 text-white font-semibold py-2.5 px-6 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed"
+            disabled={!content.trim() || isSubmitting}
+            className="w-full sm:w-auto bg-blue-600 text-white font-semibold py-2.5 px-6 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed cursor-pointer"
           >
             {isSubmitting ? "Publication en cours..." : "Publier"}
           </button>

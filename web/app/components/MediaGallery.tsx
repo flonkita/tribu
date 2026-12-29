@@ -64,7 +64,7 @@ export default function MediaGallery({
             <video
               src={item.url}
               controls
-              className="w-full max-h-[460px] object-contain bg-black"
+              className="w-full max-h-115 object-contain bg-black"
             />
             <button
               type="button"
@@ -89,7 +89,7 @@ export default function MediaGallery({
             width={900}
             height={650}
             priority={priority}
-            className="w-full max-h-[460px] object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+            className="w-full max-h-115 object-cover transition-transform duration-300 group-hover:scale-[1.01]"
           />
           <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/60 text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity">
             Cliquer pour agrandir
@@ -195,7 +195,7 @@ export default function MediaGallery({
           )}
 
           {item.authorName && (
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-2.5 pt-6">
+            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/30 to-transparent p-2.5 pt-6">
               <p className="text-xs font-semibold text-white truncate">
                 {item.authorName}
               </p>
@@ -216,7 +216,7 @@ export default function MediaGallery({
           role="dialog"
           aria-modal="true"
           onClick={() => setActiveIndex(null)}
-          className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-between p-4 sm:p-6"
+          className="fixed inset-0 z-100 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-between p-4 sm:p-6"
         >
           {/* Barre supérieure : compteur + bouton Fermer bien visible */}
           <div
@@ -250,7 +250,7 @@ export default function MediaGallery({
                   )
                 }
                 aria-label="Média précédent"
-                className="absolute left-0 sm:left-2 z-10 px-3.5 py-3 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl font-bold transition-colors cursor-pointer"
+                className="absolute left-0 sm:left-2 z-10 px-3.5 py-3 rounded-full bg-black/50 hover:bg-black/75 text-white text-xl font-bold transition-colors cursor-pointer"
               >
                 ←
               </button>
@@ -284,7 +284,7 @@ export default function MediaGallery({
                   )
                 }
                 aria-label="Média suivant"
-                className="absolute right-0 sm:right-2 z-10 px-3.5 py-3 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl font-bold transition-colors cursor-pointer"
+                className="absolute right-0 sm:right-2 z-10 px-3.5 py-3 rounded-full bg-black/50 hover:bg-black/75 text-white text-xl font-bold transition-colors cursor-pointer"
               >
                 →
               </button>
@@ -294,7 +294,7 @@ export default function MediaGallery({
           {/* Légende éventuelle (utile surtout en Mode Galerie) */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl text-center min-h-[28px]"
+            className="w-full max-w-3xl text-center min-h-7"
           >
             {(activeItem.authorName || activeItem.caption) && (
               <p className="text-sm sm:text-base text-gray-200 line-clamp-2">

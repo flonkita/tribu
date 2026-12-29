@@ -79,7 +79,7 @@ export default function UserSearch() {
   };
 
   return (
-    <div ref={containerRef} className="relative flex-1 max-w-xs mx-4">
+    <div ref={containerRef} className="relative w-full">
       <input
         type="search"
         value={query}
@@ -133,7 +133,7 @@ export default function UserSearch() {
                           {label.charAt(0)}
                         </span>
                       )}
-                      <span className="text-sm font-semibold text-gray-800">
+                      <span className="text-sm font-semibold text-gray-800 truncate">
                         {label}
                       </span>
                     </Link>
