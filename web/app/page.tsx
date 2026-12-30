@@ -30,21 +30,28 @@ export default function Home() {
   const [activeFilter, setActiveFilter] = useState<FeedFilter>("recent");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  useEffect(() => {
-    const fetchPosts = async () => {
-      try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/posts`,
-        );
-        const data = await response.json();
-        setPosts(data);
-      } catch (error) {
-        console.error("Erreur lors du chargement des posts:", error);
-      }
-    };
+    useEffect(() => {
+      const fetchPosts = async () => {
+        try {
+          const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(
+            /\/$/,
+            "",
+          );
+          const response = await fetch(`${apiUrl}/posts`);
+          if (!response.ok) {
+            throw new Error(`Erreur API : ${response.status}`);
+          }
+          const data = await response.json();
+          setPosts(Array.isArray(data) ? data : []);
+        } catch (error) {
+          console.error("Erreur lors du chargement des posts:", error);
+          setPosts([]);
+        }
+      };
 
-    fetchPosts();
-  }, []);
+      fetchPosts();
+    }, []);
+
 
   const handlePostCreated = useCallback((incomingPost: Post) => {
     setPosts((prevPosts) => {
