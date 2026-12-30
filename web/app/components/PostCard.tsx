@@ -251,7 +251,7 @@ export default function PostCard({
               <time
                 dateTime={post.createdAt}
                 title={formatExactDate(post.createdAt)}
-                className="text-xs text-gray-400"
+                className="text-xs text-gray-600"
               >
                 {formatRelativeDate(post.createdAt)}
               </time>
@@ -363,11 +363,11 @@ export default function PostCard({
                         </Link>
                         {comment.createdAt && (
                           <time
-                            dateTime={comment.createdAt}
-                            title={formatExactDate(comment.createdAt)}
-                            className="text-xs text-gray-400"
+                            dateTime={post.createdAt}
+                            title={formatExactDate(post.createdAt)}
+                            className="text-xs text-gray-600"
                           >
-                            · {formatRelativeDate(comment.createdAt)}
+                            {formatRelativeDate(post.createdAt)}
                           </time>
                         )}
                       </div>
@@ -412,14 +412,14 @@ export default function PostCard({
                             setEditingCommentId(comment.id);
                             setEditCommentContent(comment.content);
                           }}
-                          className="text-gray-400 hover:text-blue-600 cursor-pointer"
+                          className="text-gray-600 hover:text-blue-600 cursor-pointer"
                         >
                           Modifier
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteComment(comment.id)}
-                          className="text-gray-400 hover:text-red-600 cursor-pointer"
+                          className="text-gray-600 hover:text-red-600 cursor-pointer"
                         >
                           Supprimer
                         </button>
