@@ -216,250 +216,256 @@ export default function PostCard({
     }
   };
 
-  return (
-    <article className="p-6 bg-white border rounded-xl shadow-sm">
-      {/* En-tête du post */}
-      <div className="flex items-center justify-between mb-3">
-        <Link
-          href={
-            post.authorId
-              ? user?.id === post.authorId
-                ? "/dashboard"
-                : `/profile/${post.authorId}`
-              : "#"
-          }
-          className="flex items-center gap-3 group"
-        >
-          {post.author?.avatarUrl ? (
-            <Image
-              src={post.author.avatarUrl}
-              alt={formatFullName(post.author)}
-              width={40}
-              height={40}
-              className="w-10 h-10 rounded-full object-cover border border-gray-200"
-            />
-          ) : (
-            <span className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center uppercase">
-              {formatFullName(post.author).charAt(0)}
-            </span>
-          )}
-          <div>
-            <div className="font-semibold text-blue-600 text-base leading-tight group-hover:underline">
-              {formatFullName(post.author)}
-            </div>
-            {post.createdAt && (
-              <time
-                dateTime={post.createdAt}
-                title={formatExactDate(post.createdAt)}
-                className="text-xs text-gray-600"
-              >
-                {formatRelativeDate(post.createdAt)}
-              </time>
+    return (
+      <article className="p-5 sm:p-6 bg-surface border border-border-warm rounded-2xl shadow-sm">
+        {/* En-tête du post */}
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <Link
+            href={
+              post.authorId
+                ? user?.id === post.authorId
+                  ? "/dashboard"
+                  : `/profile/${post.authorId}`
+                : "#"
+            }
+            className="flex items-center gap-3 group min-w-0"
+          >
+            {post.author?.avatarUrl ? (
+              <Image
+                src={post.author.avatarUrl}
+                alt={formatFullName(post.author)}
+                width={40}
+                height={40}
+                className="w-10 h-10 rounded-full object-cover border border-border-warm shrink-0"
+              />
+            ) : (
+              <span className="w-10 h-10 rounded-full bg-accent-soft text-accent text-sm font-bold flex items-center justify-center uppercase shrink-0">
+                {formatFullName(post.author).charAt(0)}
+              </span>
             )}
-          </div>
-        </Link>
-
-        {isPostOwner && !isEditingPost && (
-          <div className="flex items-center gap-3 text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => {
-                setEditPostContent(post.content);
-                setIsEditingPost(true);
-              }}
-              className="text-gray-500 hover:text-blue-600 transition-colors cursor-pointer"
-            >
-              Modifier
-            </button>
-            <button
-              type="button"
-              onClick={handleDeletePost}
-              className="text-gray-500 hover:text-red-600 transition-colors cursor-pointer"
-            >
-              Supprimer
-            </button>
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <p className="mb-3 text-xs font-medium text-red-600">{error}</p>
-      )}
-
-      {/* Contenu du post (affichage ou édition inline) */}
-      {isEditingPost ? (
-        <div className="mb-4 space-y-2">
-          <textarea
-            value={editPostContent}
-            onChange={(e) => setEditPostContent(e.target.value)}
-            rows={3}
-            disabled={isSavingPost}
-            className="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-gray-800 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setIsEditingPost(false)}
-              disabled={isSavingPost}
-              className="px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer"
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              onClick={handleSavePost}
-              disabled={isSavingPost || !editPostContent.trim()}
-              className="px-4 py-1.5 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 cursor-pointer"
-            >
-              {isSavingPost ? "Enregistrement..." : "Enregistrer"}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <p className="text-gray-700 whitespace-pre-wrap mb-4">{post.content}</p>
-      )}
-
-      {/* Zone des médias */}
-      {post.medias && post.medias.length > 0 && (
-        <MediaGallery
-          medias={post.medias.map((m) => ({
-            ...m,
-            authorName: formatFullName(post.author),
-            caption: post.content,
-          }))}
-          priority={isFirst}
-        />
-      )}
-
-      {/* Zone des commentaires */}
-      <div className="mt-6 pt-4 border-t border-gray-100 space-y-3">
-        {post.comments && post.comments.length > 0 && (
-          <div className="space-y-2.5">
-            {post.comments.map((comment) => {
-              const isCommentOwner = Boolean(
-                user && comment.authorId === user.id,
-              );
-              const isEditingThis = editingCommentId === comment.id;
-
-              return (
-                <div
-                  key={comment.id}
-                  className="bg-gray-50 p-3 rounded-lg text-sm"
+            <div className="min-w-0">
+              <div className="font-semibold text-accent text-base leading-tight group-hover:underline truncate">
+                {formatFullName(post.author)}
+              </div>
+              {post.createdAt && (
+                <time
+                  dateTime={post.createdAt}
+                  title={formatExactDate(post.createdAt)}
+                  className="text-xs text-muted"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <Link
-                          href={
-                            comment.authorId
-                              ? user?.id === comment.authorId
-                                ? "/dashboard"
-                                : `/profile/${comment.authorId}`
-                              : "#"
-                          }
-                          className="font-semibold text-blue-600 hover:underline"
-                        >
-                          {formatFullName(comment.author)}
-                        </Link>
-                        {comment.createdAt && (
-                          <time
-                            dateTime={post.createdAt}
-                            title={formatExactDate(post.createdAt)}
-                            className="text-xs text-gray-600"
+                  {formatRelativeDate(post.createdAt)}
+                </time>
+              )}
+            </div>
+          </Link>
+
+          {isPostOwner && !isEditingPost && (
+            <div className="flex items-center gap-3 text-xs font-medium shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditPostContent(post.content);
+                  setIsEditingPost(true);
+                }}
+                className="text-muted hover:text-accent transition-colors cursor-pointer"
+              >
+                Modifier
+              </button>
+              <button
+                type="button"
+                onClick={handleDeletePost}
+                className="text-muted hover:text-red-700 transition-colors cursor-pointer"
+              >
+                Supprimer
+              </button>
+            </div>
+          )}
+        </div>
+
+        {error && (
+          <p className="mb-3 text-xs font-medium text-red-700">{error}</p>
+        )}
+
+        {/* Contenu du post (affichage ou édition inline) */}
+        {isEditingPost ? (
+          <div className="mb-4 space-y-2">
+            <textarea
+              value={editPostContent}
+              onChange={(e) => setEditPostContent(e.target.value)}
+              rows={3}
+              disabled={isSavingPost}
+              className="w-full bg-background/70 border border-border-warm rounded-xl p-3 text-foreground outline-none focus:bg-surface focus:border-accent focus:ring-2 focus:ring-accent/25 resize-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditingPost(false)}
+                disabled={isSavingPost}
+                className="px-3 py-1.5 text-sm text-muted hover:bg-accent-soft rounded-lg cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={handleSavePost}
+                disabled={isSavingPost || !editPostContent.trim()}
+                className="px-4 py-1.5 text-sm font-semibold bg-accent text-white rounded-lg hover:bg-accent-hover disabled:opacity-45 cursor-pointer"
+              >
+                {isSavingPost ? "Enregistrement..." : "Enregistrer"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed mb-4">
+            {post.content}
+          </p>
+        )}
+
+        {/* Zone des médias */}
+        {post.medias && post.medias.length > 0 && (
+          <MediaGallery
+            medias={post.medias.map((m) => ({
+              ...m,
+              authorName: formatFullName(post.author),
+              caption: post.content,
+            }))}
+            priority={isFirst}
+          />
+        )}
+
+        {/* Zone des commentaires */}
+        <div className="mt-5 pt-4 border-t border-border-warm/70 space-y-3">
+          {post.comments && post.comments.length > 0 && (
+            <div className="space-y-2.5">
+              {post.comments.map((comment) => {
+                const isCommentOwner = Boolean(
+                  user && comment.authorId === user.id,
+                );
+                const isEditingThis = editingCommentId === comment.id;
+
+                return (
+                  <div
+                    key={comment.id}
+                    className="bg-background/80 border border-border-warm/50 p-3 rounded-xl text-sm"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <Link
+                            href={
+                              comment.authorId
+                                ? user?.id === comment.authorId
+                                  ? "/dashboard"
+                                  : `/profile/${comment.authorId}`
+                                : "#"
+                            }
+                            className="font-semibold text-accent hover:underline"
                           >
-                            {formatRelativeDate(post.createdAt)}
-                          </time>
+                            {formatFullName(comment.author)}
+                          </Link>
+                          {comment.createdAt && (
+                            <time
+                              dateTime={comment.createdAt}
+                              title={formatExactDate(comment.createdAt)}
+                              className="text-xs text-muted"
+                            >
+                              {formatRelativeDate(comment.createdAt)}
+                            </time>
+                          )}
+                        </div>
+
+                        {isEditingThis ? (
+                          <div className="mt-2 flex gap-2">
+                            <input
+                              type="text"
+                              value={editCommentContent}
+                              onChange={(e) =>
+                                setEditCommentContent(e.target.value)
+                              }
+                              className="flex-1 bg-surface border border-border-warm rounded-lg px-2.5 py-1 text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSaveComment(comment.id)}
+                              className="px-2.5 py-1 bg-accent text-white text-xs font-semibold rounded-lg hover:bg-accent-hover cursor-pointer"
+                            >
+                              OK
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingCommentId(null)}
+                              className="px-2.5 py-1 text-muted text-xs hover:bg-accent-soft rounded-lg cursor-pointer"
+                            >
+                              Annuler
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-foreground/90 mt-1 whitespace-pre-wrap">
+                            {comment.content}
+                          </p>
                         )}
                       </div>
 
-                      {isEditingThis ? (
-                        <div className="mt-2 flex gap-2">
-                          <input
-                            type="text"
-                            value={editCommentContent}
-                            onChange={(e) =>
-                              setEditCommentContent(e.target.value)
-                            }
-                            className="flex-1 bg-white border border-gray-300 rounded-md px-2.5 py-1 text-gray-800 outline-none focus:ring-2 focus:ring-blue-500"
-                          />
+                      {isCommentOwner && !isEditingThis && (
+                        <div className="flex items-center gap-2 text-xs shrink-0">
                           <button
                             type="button"
-                            onClick={() => handleSaveComment(comment.id)}
-                            className="px-2.5 py-1 bg-blue-600 text-white text-xs font-semibold rounded-md hover:bg-blue-700 cursor-pointer"
+                            onClick={() => {
+                              setEditingCommentId(comment.id);
+                              setEditCommentContent(comment.content);
+                            }}
+                            className="text-muted hover:text-accent cursor-pointer"
                           >
-                            OK
+                            Modifier
                           </button>
                           <button
                             type="button"
-                            onClick={() => setEditingCommentId(null)}
-                            className="px-2.5 py-1 text-gray-600 text-xs hover:bg-gray-200 rounded-md cursor-pointer"
+                            onClick={() => handleDeleteComment(comment.id)}
+                            className="text-muted hover:text-red-700 cursor-pointer"
                           >
-                            Annuler
+                            Supprimer
                           </button>
                         </div>
-                      ) : (
-                        <p className="text-gray-700 mt-1 whitespace-pre-wrap">
-                          {comment.content}
-                        </p>
                       )}
                     </div>
-
-                    {isCommentOwner && !isEditingThis && (
-                      <div className="flex items-center gap-2 text-xs shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingCommentId(comment.id);
-                            setEditCommentContent(comment.content);
-                          }}
-                          className="text-gray-600 hover:text-blue-600 cursor-pointer"
-                        >
-                          Modifier
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteComment(comment.id)}
-                          className="text-gray-600 hover:text-red-600 cursor-pointer"
-                        >
-                          Supprimer
-                        </button>
-                      </div>
-                    )}
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
 
-        {/* Formulaire d'ajout de commentaire */}
-        {user ? (
-          <form onSubmit={handleAddComment} className="flex gap-2 pt-1">
-            <input
-              type="text"
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Écrire un commentaire..."
-              disabled={isSubmittingComment}
-              className="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <button
-              type="submit"
-              disabled={isSubmittingComment || !newComment.trim()}
-              className="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 disabled:bg-blue-300 transition-colors cursor-pointer"
-            >
-              Envoyer
-            </button>
-          </form>
-        ) : (
-          <p className="text-xs text-gray-500 pt-1">
-            <Link href="/login" className="text-blue-600 hover:underline">
-              Connecte-toi
-            </Link>{" "}
-            pour commenter cette publication.
-          </p>
-        )}
-      </div>
-    </article>
-  );
+          {/* Formulaire d'ajout de commentaire */}
+          {user ? (
+            <form onSubmit={handleAddComment} className="flex gap-2 pt-1">
+              <input
+                type="text"
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder="Écrire un commentaire..."
+                disabled={isSubmittingComment}
+                className="flex-1 bg-background/70 border border-border-warm rounded-xl px-3.5 py-2 text-sm text-foreground placeholder:text-muted outline-none focus:bg-surface focus:border-accent focus:ring-2 focus:ring-accent/25"
+              />
+              <button
+                type="submit"
+                disabled={isSubmittingComment || !newComment.trim()}
+                className="px-4 py-2 bg-accent text-white text-sm font-semibold rounded-xl hover:bg-accent-hover disabled:opacity-45 transition-colors cursor-pointer"
+              >
+                Envoyer
+              </button>
+            </form>
+          ) : (
+            <p className="text-xs text-muted pt-1">
+              <Link
+                href="/login"
+                className="text-accent font-semibold hover:underline"
+              >
+                Connectez-vous
+              </Link>{" "}
+              pour commenter cette publication.
+            </p>
+          )}
+        </div>
+      </article>
+    );
+
 }

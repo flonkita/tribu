@@ -207,91 +207,96 @@ export default function CreatePost({ onPostCreated }: CreatePostProps) {
     }
   };
 
-  return (
-    <div className="bg-white border rounded-xl shadow-sm p-6 mb-8">
-      <form onSubmit={handleSubmit}>
-        <textarea
-          className="w-full bg-gray-50 border border-gray-200 rounded-lg p-4 outline-none focus:ring-2 focus:ring-blue-500 resize-none text-gray-800 text-lg"
-          rows={3}
-          placeholder="Quoi de neuf dans la Tribu ?"
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          disabled={isSubmitting}
-        />
-
-        {errorMessage && (
-          <div className="mt-2 text-sm text-red-600 font-medium">
-            {errorMessage}
-          </div>
-        )}
-
-        {previews.length > 0 && (
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {previews.map((preview, index) => (
-              <div
-                key={preview.url}
-                className="relative group rounded-lg overflow-hidden border border-gray-200 aspect-square bg-black"
-              >
-                {preview.type === "VIDEO" ? (
-                  <video
-                    src={preview.url}
-                    className="w-full h-full object-cover"
-                    controls
-                  />
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={preview.url}
-                    alt={`Aperçu ${index + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                )}
-
-                {!isSubmitting && (
-                  <button
-                    type="button"
-                    onClick={() => removeMedia(index)}
-                    title="Retirer ce média"
-                    className="absolute top-2 right-2 bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-md hover:bg-red-700 transition-colors"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <input
-          type="file"
-          multiple
-          accept="image/*,video/*"
-          ref={fileInputRef}
-          onChange={handleFileChange}
-          className="hidden"
-          disabled={isSubmitting}
-        />
-
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mt-4 pt-4 border-t border-gray-100">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
+    return (
+      <div className="bg-surface border border-border-warm rounded-2xl shadow-sm p-5 sm:p-6 mb-6">
+        <form onSubmit={handleSubmit}>
+          <textarea
+            className="w-full bg-background/70 border border-border-warm rounded-xl p-4 outline-none focus:bg-surface focus:border-accent focus:ring-2 focus:ring-accent/25 resize-none text-foreground placeholder:text-muted text-base sm:text-lg transition-colors"
+            rows={3}
+            placeholder="Quoi de neuf dans la Tribu ?"
+            aria-label="Nouvelle publication"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
             disabled={isSubmitting}
-            className="w-full sm:w-auto flex items-center justify-center text-gray-700 hover:text-blue-600 bg-gray-100 hover:bg-blue-50 px-4 py-2.5 rounded-lg transition-colors font-medium disabled:opacity-50 cursor-pointer"
-          >
-            <span className="text-xl mr-2">📷</span>
-            Ajouter des photos / vidéos
-          </button>
+          />
 
-          <button
-            type="submit"
-            disabled={!content.trim() || isSubmitting}
-            className="w-full sm:w-auto bg-blue-600 text-white font-semibold py-2.5 px-6 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {isSubmitting ? "Publication en cours..." : "Publier"}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
+          {errorMessage && (
+            <div className="mt-2 text-sm text-red-700 font-medium">
+              {errorMessage}
+            </div>
+          )}
+
+          {previews.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {previews.map((preview, index) => (
+                <div
+                  key={preview.url}
+                  className="relative group rounded-xl overflow-hidden border border-border-warm aspect-square bg-black"
+                >
+                  {preview.type === "VIDEO" ? (
+                    <video
+                      src={preview.url}
+                      className="w-full h-full object-cover"
+                      controls
+                    />
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={preview.url}
+                      alt={`Aperçu ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+
+                  {!isSubmitting && (
+                    <button
+                      type="button"
+                      onClick={() => removeMedia(index)}
+                      title="Retirer ce média"
+                      aria-label="Retirer ce média"
+                      className="absolute top-2 right-2 bg-red-700 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-md hover:bg-red-800 transition-colors cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <input
+            type="file"
+            multiple
+            accept="image/*,video/*"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+            disabled={isSubmitting}
+          />
+
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mt-4 pt-4 border-t border-border-warm/70">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isSubmitting}
+              className="w-full sm:w-auto flex items-center justify-center text-foreground hover:text-accent bg-accent-soft/75 hover:bg-accent-soft border border-border-warm/60 px-4 py-2.5 rounded-xl transition-colors font-medium disabled:opacity-50 cursor-pointer"
+            >
+              <span className="text-lg mr-2" aria-hidden="true">
+                📷
+              </span>
+              Ajouter des photos / vidéos
+            </button>
+
+            <button
+              type="submit"
+              disabled={!content.trim() || isSubmitting}
+              className="w-full sm:w-auto bg-accent text-white font-semibold py-2.5 px-6 rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {isSubmitting ? "Publication en cours..." : "Publier"}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSocket } from "../hooks/useSocket";
+import { useAuth } from "./context/AuthContext";
 import CreatePost, {
   Author,
   Comment,
@@ -11,73 +13,98 @@ import CreatePost, {
 import MediaGallery, { GalleryItem } from "./components/MediaGallery";
 import PostCard from "./components/PostCard";
 
+type FeedStatus =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready" };
+
 type FeedFilter = "recent" | "media" | "commented" | "gallery";
 
 const PAGE_SIZE = 10;
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
-function getAuthorLabel(author?: Author) {
+async function fetchPostsFromApi(signal: AbortSignal): Promise<Post[]> {
+  const response = await fetch(`${API_URL}/posts`, { signal });
+  if (!response.ok) {
+    throw new Error(`Erreur API : ${response.status}`);
+  }
+  const data: unknown = await response.json();
+  return Array.isArray(data) ? (data as Post[]) : [];
+}
+
+function getAuthorLabel(author?: Author): string {
   if (!author) return "Anonyme";
-  const full = [author.firstName, author.lastName]
+  const fullName = [author.firstName, author.lastName]
     .filter(Boolean)
     .join(" ")
     .trim();
-  return full || author.username || "Anonyme";
+  return fullName || author.username || "Anonyme";
 }
 
 export default function Home() {
   const socket = useSocket();
+  const { user, loading: authLoading } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [activeFilter, setActiveFilter] = useState<FeedFilter>("recent");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [feedStatus, setFeedStatus] = useState<FeedStatus>({ kind: "loading" });
+  const [reloadCount, setReloadCount] = useState(0);
 
-    useEffect(() => {
-      const fetchPosts = async () => {
-        try {
-          const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(
-            /\/$/,
-            "",
-          );
-          const response = await fetch(`${apiUrl}/posts`);
-          if (!response.ok) {
-            throw new Error(`Erreur API : ${response.status}`);
-          }
-          const data = await response.json();
-          setPosts(Array.isArray(data) ? data : []);
-        } catch (error) {
-          console.error("Erreur lors du chargement des posts:", error);
-          setPosts([]);
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetchPostsFromApi(controller.signal)
+      .then((loadedPosts) => {
+        setPosts(loadedPosts);
+        setFeedStatus({ kind: "ready" });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
         }
-      };
+        console.error("Erreur lors du chargement des posts:", error);
+        setPosts([]);
+        setFeedStatus({
+          kind: "error",
+          message:
+            "Impossible de charger le flux pour le moment. Le serveur se réveille peut-être.",
+        });
+      });
 
-      fetchPosts();
-    }, []);
+    return () => controller.abort();
+  }, [reloadCount]);
 
+  const handleRetryFetch = () => {
+    setFeedStatus({ kind: "loading" });
+    setReloadCount((prev) => prev + 1);
+  };
 
   const handlePostCreated = useCallback((incomingPost: Post) => {
     setPosts((prevPosts) => {
       const existing = prevPosts.find((p) => p.id === incomingPost.id);
-      if (existing) {
-        const mergedMedias =
-          incomingPost.medias && incomingPost.medias.length > 0
-            ? incomingPost.medias
-            : (existing.medias ?? []);
-        const mergedComments =
-          incomingPost.comments && incomingPost.comments.length > 0
-            ? incomingPost.comments
-            : (existing.comments ?? []);
-
-        return prevPosts.map((p) =>
-          p.id === incomingPost.id
-            ? {
-                ...existing,
-                ...incomingPost,
-                medias: mergedMedias,
-                comments: mergedComments,
-              }
-            : p,
-        );
+      if (!existing) {
+        return [incomingPost, ...prevPosts];
       }
-      return [incomingPost, ...prevPosts];
+
+      const mergedMedias =
+        incomingPost.medias && incomingPost.medias.length > 0
+          ? incomingPost.medias
+          : (existing.medias ?? []);
+      const mergedComments =
+        incomingPost.comments && incomingPost.comments.length > 0
+          ? incomingPost.comments
+          : (existing.comments ?? []);
+
+      return prevPosts.map((p) =>
+        p.id === incomingPost.id
+          ? {
+              ...existing,
+              ...incomingPost,
+              medias: mergedMedias,
+              comments: mergedComments,
+            }
+          : p,
+      );
     });
   }, []);
 
@@ -186,7 +213,6 @@ export default function Home() {
     handleAnswerDeleted,
   ]);
 
-  // Tri et filtrage réactifs (compatibles temps réel)
   const filteredPosts = useMemo(() => {
     if (activeFilter === "media") {
       return posts.filter((p) => (p.medias?.length ?? 0) > 0);
@@ -199,7 +225,6 @@ export default function Home() {
     return posts;
   }, [posts, activeFilter]);
 
-  // Album global de tous les médias de la Tribu
   const allMedias = useMemo<GalleryItem[]>(() => {
     return posts.flatMap((post) =>
       (post.medias ?? []).map((media) => ({
@@ -221,17 +246,48 @@ export default function Home() {
   const filterButtonClass = (filter: FeedFilter) =>
     `px-4 py-2 rounded-full text-sm font-semibold border transition-colors cursor-pointer ${
       activeFilter === filter
-        ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-        : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
+        ? "bg-accent text-white border-accent shadow-sm"
+        : "bg-surface text-foreground border-border-warm hover:bg-accent-soft"
     }`;
 
   return (
-    <main className="max-w-2xl mx-auto p-6 sm:p-8">
-      <h1 className="text-3xl font-bold mb-6 text-gray-800">
+    <main className="max-w-2xl mx-auto px-4 py-6 sm:p-8">
+      <h1 className="text-2xl sm:text-3xl font-bold mb-6 text-foreground tracking-tight">
         Flux d&apos;actualité
       </h1>
 
-      <CreatePost onPostCreated={handlePostCreated} />
+      {/* Zone de publication (connecté) ou carte d'accueil (visiteur) */}
+      {authLoading ? (
+        <div className="h-36 bg-surface border border-border-warm rounded-2xl animate-pulse mb-6" />
+      ) : user ? (
+        <CreatePost onPostCreated={handlePostCreated} />
+      ) : (
+        <section className="bg-surface border border-border-warm rounded-2xl shadow-sm p-6 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-foreground">
+              Bienvenue dans la Tribu
+            </h2>
+            <p className="text-sm text-muted mt-1">
+              Connectez-vous pour partager vos nouvelles, photos et souvenirs
+              avec la communauté.
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/login"
+              className="px-4 py-2 text-sm font-semibold text-foreground border border-border-warm rounded-xl hover:bg-accent-soft transition-colors"
+            >
+              Connexion
+            </Link>
+            <Link
+              href="/register"
+              className="px-4 py-2 text-sm font-semibold bg-accent text-white rounded-xl hover:bg-accent-hover transition-colors"
+            >
+              Inscription
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Barre de tri et de filtres */}
       <div className="flex flex-wrap items-center gap-2 mb-6">
@@ -240,7 +296,7 @@ export default function Home() {
           onClick={() => handleFilterChange("recent")}
           className={filterButtonClass("recent")}
         >
-          Plus récents
+          Récents
         </button>
 
         <button
@@ -248,7 +304,7 @@ export default function Home() {
           onClick={() => handleFilterChange("commented")}
           className={filterButtonClass("commented")}
         >
-          Les plus commentés
+          Plus commentés
         </button>
 
         <button
@@ -256,7 +312,7 @@ export default function Home() {
           onClick={() => handleFilterChange("media")}
           className={filterButtonClass("media")}
         >
-          Posts avec médias
+          Avec médias
         </button>
 
         <button
@@ -264,15 +320,45 @@ export default function Home() {
           onClick={() => handleFilterChange("gallery")}
           className={filterButtonClass("gallery")}
         >
-          Album photos &amp; vidéos ({allMedias.length})
+          Album ({allMedias.length})
         </button>
       </div>
 
-      {/* Mode Album global ou Flux de publications */}
-      {activeFilter === "gallery" ? (
-        <section className="bg-white border rounded-xl shadow-sm p-5">
+      {/* États de chargement / erreur / contenu */}
+      {feedStatus.kind === "loading" ? (
+        <div className="space-y-4">
+          {[1, 2].map((skeleton) => (
+            <div
+              key={skeleton}
+              className="bg-surface border border-border-warm rounded-2xl p-6 space-y-3 animate-pulse"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-accent-soft" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-3.5 w-32 bg-accent-soft rounded" />
+                  <div className="h-2.5 w-20 bg-background rounded" />
+                </div>
+              </div>
+              <div className="h-4 w-3/4 bg-background rounded" />
+              <div className="h-4 w-1/2 bg-background rounded" />
+            </div>
+          ))}
+        </div>
+      ) : feedStatus.kind === "error" ? (
+        <div className="bg-surface border border-border-warm rounded-2xl p-8 text-center space-y-3">
+          <p className="text-foreground font-medium">{feedStatus.message}</p>
+          <button
+            type="button"
+            onClick={handleRetryFetch}
+            className="px-5 py-2 bg-accent text-white text-sm font-semibold rounded-xl hover:bg-accent-hover transition-colors cursor-pointer"
+          >
+            Réessayer
+          </button>
+        </div>
+      ) : activeFilter === "gallery" ? (
+        <section className="bg-surface border border-border-warm rounded-2xl shadow-sm p-5">
           {allMedias.length === 0 ? (
-            <p className="text-center text-gray-500 py-8">
+            <p className="text-center text-muted py-8">
               Aucune photo ni vidéo n&apos;a encore été partagée dans la Tribu.
             </p>
           ) : (
@@ -282,7 +368,7 @@ export default function Home() {
       ) : (
         <div className="space-y-6">
           {displayedPosts.length === 0 ? (
-            <div className="bg-white border rounded-xl p-8 text-center text-gray-500">
+            <div className="bg-surface border border-border-warm rounded-2xl p-8 text-center text-muted">
               Aucune publication ne correspond à ce filtre pour le moment.
             </div>
           ) : (
@@ -305,10 +391,9 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                className="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+                className="px-6 py-2.5 bg-surface border border-border-warm text-foreground font-semibold rounded-xl hover:bg-accent-soft transition-colors cursor-pointer"
               >
-                Voir plus de publications ({filteredPosts.length - visibleCount}{" "}
-                restantes)
+                Voir plus ({filteredPosts.length - visibleCount} restantes)
               </button>
             </div>
           )}

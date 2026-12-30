@@ -26,7 +26,6 @@ export default function UserSearch() {
   const [isSearching, setIsSearching] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Ferme le menu si on clique ailleurs
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -40,7 +39,6 @@ export default function UserSearch() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Recherche avec debounce (uniquement des setState asynchrones)
   useEffect(() => {
     const trimmed = query.trim();
     if (!trimmed) return;
@@ -49,12 +47,16 @@ export default function UserSearch() {
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
+        const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(
+          /\/$/,
+          "",
+        );
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/users/search?q=${encodeURIComponent(trimmed)}`,
+          `${apiUrl}/users/search?q=${encodeURIComponent(trimmed)}`,
         );
         if (res.ok && !isCancelled) {
           const data: SearchUser[] = await res.json();
-          setResults(data);
+          setResults(Array.isArray(data) ? data : []);
           setIsOpen(true);
         }
       } catch (err) {
@@ -88,17 +90,16 @@ export default function UserSearch() {
           if (query.trim() && results.length > 0) setIsOpen(true);
         }}
         placeholder="Rechercher un membre..."
-        className="w-full bg-gray-100 border border-gray-200 rounded-full px-4 py-1.5 text-sm text-gray-800 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all"
+        aria-label="Rechercher un membre"
+        className="w-full bg-background border border-border-warm rounded-full px-4 py-1.5 text-sm text-foreground placeholder:text-muted outline-none focus:bg-surface focus:border-accent focus:ring-2 focus:ring-accent/25 transition-all"
       />
 
       {isOpen && (
-        <div className="absolute left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-50">
+        <div className="absolute left-0 right-0 mt-2 bg-surface border border-border-warm rounded-xl shadow-lg overflow-hidden z-50">
           {isSearching ? (
-            <p className="p-3 text-sm text-gray-500 text-center">
-              Recherche...
-            </p>
+            <p className="p-3 text-sm text-muted text-center">Recherche...</p>
           ) : results.length === 0 ? (
-            <p className="p-3 text-sm text-gray-500 text-center">
+            <p className="p-3 text-sm text-muted text-center">
               Aucun membre trouvé.
             </p>
           ) : (
@@ -118,7 +119,7 @@ export default function UserSearch() {
                         setIsOpen(false);
                         setQuery("");
                       }}
-                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-blue-50 transition-colors"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-accent-soft transition-colors"
                     >
                       {member.avatarUrl ? (
                         <Image
@@ -126,14 +127,14 @@ export default function UserSearch() {
                           alt={label}
                           width={32}
                           height={32}
-                          className="w-8 h-8 rounded-full object-cover border border-gray-200"
+                          className="w-8 h-8 rounded-full object-cover border border-border-warm shrink-0"
                         />
                       ) : (
-                        <span className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center uppercase">
+                        <span className="w-8 h-8 rounded-full bg-accent-soft text-accent text-xs font-bold flex items-center justify-center uppercase shrink-0">
                           {label.charAt(0)}
                         </span>
                       )}
-                      <span className="text-sm font-semibold text-gray-800 truncate">
+                      <span className="text-sm font-semibold text-foreground truncate">
                         {label}
                       </span>
                     </Link>
