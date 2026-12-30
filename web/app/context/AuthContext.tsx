@@ -7,7 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 export interface User {
   id: string;
@@ -17,7 +17,6 @@ export interface User {
   email?: string;
   avatarUrl?: string | null;
 }
-
 
 interface AuthContextType {
   user: User | null;
@@ -33,28 +32,32 @@ const AuthContext = createContext<AuthContextType>({
   logout: () => {},
 });
 
-// Fonction pure asynchrone : aucun setState ici
-async function fetchCurrentUser(): Promise<User | null> {
-  const token = localStorage.getItem("token");
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
-  if (!token) {
-    return null;
-  }
+async function fetchCurrentUser(signal?: AbortSignal): Promise<User | null> {
+  const token = localStorage.getItem("token");
+  if (!token) return null;
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    const res = await fetch(`${API_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
     });
 
-    if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
       localStorage.removeItem("token");
       return null;
     }
 
+    if (!res.ok) {
+      throw new Error(`Erreur profil : ${res.status}`);
+    }
+
     return (await res.json()) as User;
-  } catch (error) {
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
     console.error("Erreur lors de la récupération du profil :", error);
     return null;
   }
@@ -63,35 +66,40 @@ async function fetchCurrentUser(): Promise<User | null> {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const pathname = usePathname();
   const router = useRouter();
 
   const refreshUser = useCallback(async () => {
-    const data = await fetchCurrentUser();
-    setUser(data);
-    setLoading(false);
+    try {
+      const currentUser = await fetchCurrentUser();
+      setUser(currentUser);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    let isMounted = true;
+    const controller = new AbortController();
 
-    fetchCurrentUser().then((data) => {
-      if (isMounted) {
-        setUser(data);
+    fetchCurrentUser(controller.signal)
+      .then((currentUser) => {
+        setUser(currentUser);
         setLoading(false);
-      }
-    });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        setLoading(false);
+      });
 
-    return () => {
-      isMounted = false;
-    };
-  }, [pathname]);
+    return () => controller.abort();
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("token");
     setUser(null);
     router.push("/login");
-  };
+  }, [router]);
 
   return (
     <AuthContext.Provider value={{ user, loading, refreshUser, logout }}>
