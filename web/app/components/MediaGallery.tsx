@@ -88,9 +88,11 @@ export default function MediaGallery({
             alt="Média du post"
             width={900}
             height={650}
+            sizes="(max-width: 768px) 100vw, 672px"
             priority={priority}
             className="w-full max-h-115 object-cover transition-transform duration-300 group-hover:scale-[1.01]"
           />
+
           <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/60 text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity">
             Cliquer pour agrandir
           </span>

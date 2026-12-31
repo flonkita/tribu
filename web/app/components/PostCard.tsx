@@ -252,6 +252,7 @@ export default function PostCard({
                   dateTime={post.createdAt}
                   title={formatExactDate(post.createdAt)}
                   className="text-xs text-muted"
+                  suppressHydrationWarning
                 >
                   {formatRelativeDate(post.createdAt)}
                 </time>
@@ -368,6 +369,7 @@ export default function PostCard({
                               dateTime={comment.createdAt}
                               title={formatExactDate(comment.createdAt)}
                               className="text-xs text-muted"
+                              suppressHydrationWarning
                             >
                               {formatRelativeDate(comment.createdAt)}
                             </time>
